@@ -93,19 +93,6 @@ def get_files_from_folder(folder: str) -> list:
 # ============================================================
 
 def get_folder_prefix(parent_folder: str, file_path: str) -> str:
-    """
-    Generate hierarchical prefix.
-
-    Example:
-    Wallpapers/image.jpg
-        -> WALLPAPERS
-
-    Wallpapers/Anime/image.jpg
-        -> WALLPAPERS_ANIME
-
-    Wallpapers/Nature/Landscapes/image.jpg
-        -> WALLPAPERS_NATURE_LANDSCAPES
-    """
 
     relative_path = os.path.relpath(
         os.path.dirname(file_path),
@@ -133,11 +120,6 @@ def get_folder_prefix(parent_folder: str, file_path: str) -> str:
 # ============================================================
 
 def check_filename(file_path: str, parent_folder: str) -> bool:
-    """
-    Check whether the filename follows the hierarchical format.
-
-    Uses the actual file path to preserve subdirectory information.
-    """
 
     filename = os.path.basename(file_path)
     name, _ = os.path.splitext(filename)
@@ -166,7 +148,6 @@ def change_filename(
     file_path: str,
     serial: int
 ) -> str:
-    """Generate hierarchical filename."""
 
     today = datetime.now().strftime("%d%m%Y")
 
@@ -185,7 +166,6 @@ def change_filename(
 # ============================================================
 
 def save_filename(old_filename: str, new_filename: str) -> bool:
-    """Rename a file within its existing directory."""
 
     try:
         if os.path.exists(new_filename):
@@ -219,10 +199,6 @@ def save_filename(old_filename: str, new_filename: str) -> bool:
 # ============================================================
 
 def serialize_filename(parent_folder: str, file_path: str) -> int:
-    """
-    Return the next available serial number for today's files
-    within the same directory and hierarchical prefix.
-    """
 
     if not os.path.isdir(parent_folder):
         error(f"Folder not found: {parent_folder}")
@@ -239,9 +215,7 @@ def serialize_filename(parent_folder: str, file_path: str) -> int:
 
     directory = os.path.dirname(file_path)
 
-    pattern = (
-        rf"^{re.escape(prefix)}_{today}(\d{{2,}})$"
-    )
+    pattern = rf"^{re.escape(prefix)}_{today}(\d{{2,}})$"
 
     for filename in os.listdir(directory):
 
@@ -268,7 +242,7 @@ def serialize_filename(parent_folder: str, file_path: str) -> int:
 # MAIN PROGRAM
 # ============================================================
 
-def run():
+# def run():
 
     banner()
 
@@ -283,6 +257,7 @@ def run():
     total_renamed = 0
     total_skipped = 0
     total_errors = 0
+    processed_folders = 0
 
     info(
         f"Date: {highlight(datetime.now().strftime('%d-%m-%Y'))}"
@@ -296,32 +271,51 @@ def run():
 
     for folder_name in IMAGE_FOLDERS:
 
-        print(f"\n{C.YELLOW}{S.BRIGHT}📁 Folder: {folder_name}")
-        separator()
-
         files = get_files_from_folder(folder_name)
+
+        # Skip folders without images.
+        if not files:
+            continue
+
+        # Identify whether this folder contains images
+        # that need serialization or are already serialized.
+        needs_renaming = any(
+            not check_filename(file_path, folder_name)
+            for file_path in files
+        )
+
+        already_serialized = any(
+            check_filename(file_path, folder_name)
+            for file_path in files
+        )
+
+        # Skip folders that have nothing to report.
+        if not needs_renaming and not already_serialized:
+            continue
+
+        processed_folders += 1
+
+        print(
+            f"\n{C.YELLOW}{S.BRIGHT}📁 Folder: {folder_name}"
+        )
+
+        separator()
 
         info(f"Images found: {highlight(len(files))}")
 
-        if not files:
-            warning("No images found.")
-            continue
-
-        # Maintain independent serial counters for each directory.
         serial_counters = {}
 
         for file_path in files:
 
             filename = os.path.basename(file_path)
 
-            # Skip already correctly named files.
+            # Skip already serialized files.
             if check_filename(file_path, folder_name):
                 total_skipped += 1
                 continue
 
             directory = os.path.dirname(file_path)
 
-            # Generate a counter for this directory.
             if directory not in serial_counters:
                 serial_counters[directory] = serialize_filename(
                     folder_name,
@@ -363,6 +357,133 @@ def run():
     print(f"{C.GREEN}[✓] Successfully renamed : {total_renamed}")
     print(f"{C.BLUE}[↷] Skipped files         : {total_skipped}")
     print(f"{C.RED}[✗] Failed operations      : {total_errors}")
+    print(f"{C.YELLOW}[📁] Processed folders     : {processed_folders}")
+
+    separator()
+
+    print(
+        f"{C.GREEN}{S.BRIGHT}"
+        "Thank you for using Image File Renamer!"
+    )
+
+    print()
+
+
+def run():
+
+    banner()
+
+    if not IMAGE_FOLDERS:
+        error("No image folders configured in .env")
+        return
+
+    if not IMAGE_EXTENSIONS:
+        error("No image extensions configured in .env")
+        return
+
+    total_renamed = 0
+    total_skipped = 0
+    total_errors = 0
+    processed_folders = 0
+
+    info(
+        f"Date: {highlight(datetime.now().strftime('%d-%m-%Y'))}"
+    )
+
+    info(
+        f"Extensions: {highlight(', '.join(IMAGE_EXTENSIONS))}"
+    )
+
+    separator()
+
+    for folder_name in IMAGE_FOLDERS:
+
+        files = get_files_from_folder(folder_name)
+
+        if not files:
+            continue
+
+        folder_renamed = 0
+        folder_skipped = 0
+        folder_errors = 0
+
+        serial_counters = {}
+
+        for file_path in files:
+
+            filename = os.path.basename(file_path)
+
+            # Skip already serialized images.
+            if check_filename(file_path, folder_name):
+                folder_skipped += 1
+                continue
+
+            directory = os.path.dirname(file_path)
+
+            if directory not in serial_counters:
+                serial_counters[directory] = serialize_filename(
+                    folder_name,
+                    file_path
+                )
+
+            serial = serial_counters[directory]
+
+            new_name = change_filename(
+                filename,
+                folder_name,
+                file_path,
+                serial
+            )
+
+            new_path = os.path.join(
+                directory,
+                new_name
+            )
+
+            if save_filename(file_path, new_path):
+                folder_renamed += 1
+                serial_counters[directory] += 1
+            else:
+                folder_errors += 1
+
+        # Only display folders where renaming succeeded.
+        if folder_renamed == 0:
+            total_skipped += folder_skipped
+            total_errors += folder_errors
+            continue
+
+        processed_folders += 1
+
+        print(
+            f"\n{C.YELLOW}{S.BRIGHT}📁 Folder: {folder_name}"
+        )
+
+        separator()
+
+        info(f"Images found: {highlight(len(files))}")
+        info(f"Successfully renamed: {highlight(folder_renamed)}")
+        info(f"Already serialized: {highlight(folder_skipped)}")
+
+        total_renamed += folder_renamed
+        total_skipped += folder_skipped
+        total_errors += folder_errors
+
+    # ========================================================
+    # FINAL SUMMARY
+    # ========================================================
+
+    print("\n")
+
+    separator()
+
+    print(f"{C.CYAN}{S.BRIGHT}              PROCESS COMPLETED")
+
+    separator()
+
+    print(f"{C.GREEN}[✓] Successfully renamed : {total_renamed}")
+    print(f"{C.BLUE}[↷] Skipped files         : {total_skipped}")
+    print(f"{C.RED}[✗] Failed operations      : {total_errors}")
+    print(f"{C.YELLOW}[📁] Processed folders     : {processed_folders}")
 
     separator()
 
