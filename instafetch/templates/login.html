@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>InstaFetch · Sign in</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="center-page">
+  <main class="panel login-panel">
+    <div class="brand"><span class="brand-icon">◎</span><span>InstaFetch</span></div>
+    <h1>Local network access</h1>
+    <p class="muted">Enter the access key configured on the server.</p>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <form method="post">
+      <label for="access_key">Access key</label>
+      <input id="access_key" name="access_key" type="password" required autofocus>
+      <button class="primary full" type="submit">Continue</button>
+    </form>
+    <p class="tiny muted">Only share this key with people you trust on your private network.</p>
+  </main>
+</body>
+</html>

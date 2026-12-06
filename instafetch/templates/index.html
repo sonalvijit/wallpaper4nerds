@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>InstaFetch</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-icon">◎</span><span>InstaFetch</span></a>
+    <form method="post" action="{{ url_for('logout') }}"><button class="quiet" type="submit">Sign out</button></form>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">PERSONAL MEDIA TOOL</div>
+      <h1>Save media you have permission to download.</h1>
+      <p class="muted">Paste a supported Instagram post, reel or video URL. Downloads are processed by your Windows server.</p>
+    </section>
+    <section class="panel">
+      <label for="url">Instagram URL</label>
+      <div class="url-row">
+        <input id="url" type="url" placeholder="https://www.instagram.com/reel/…" autocomplete="off">
+        <button id="start" class="primary" type="button">Fetch media</button>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+      <div id="progress" class="progress hidden">
+        <div class="progress-head"><strong id="status">Queued</strong><span id="state" class="muted">Waiting…</span></div>
+        <div class="track"><div class="bar" id="bar"></div></div>
+        <div id="files" class="media-grid"></div>
+      </div>
+    </section>
+    <section class="info-grid">
+      <article class="info-card"><span class="info-icon">01</span><h3>Paste a link</h3><p>Use a supported public post, reel or video URL.</p></article>
+      <article class="info-card"><span class="info-icon">02</span><h3>Server processes it</h3><p>The Windows PC runs the selected downloader engine.</p></article>
+      <article class="info-card"><span class="info-icon">03</span><h3>Save your files</h3><p>Completed files are stored in the server's downloads folder.</p></article>
+    </section>
+    <footer>InstaFetch · Local network edition · Use responsibly and respect creators' rights.</footer>
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
